@@ -1,5 +1,7 @@
 package com.almedin.modules.scheduling.infrastructure.persistence;
 
+import com.almedin.modules.shared.domain.exceptions.BusinessRuleViolationException;
+import org.hibernate.exception.ConstraintViolationException;
 import com.almedin.modules.scheduling.domain.model.Appointment;
 import com.almedin.modules.scheduling.domain.repository.AppointmentRepository;
 import com.almedin.modules.shared.domain.enums.AppointmentStatus;
@@ -13,6 +15,9 @@ import java.util.Optional;
 
 @ApplicationScoped
 public class EntityManagerAppointmentRepository implements AppointmentRepository {
+
+    /** Índice único de V3__turno_unico.sql. */
+    private static final String TURNO_ACTIVO = "uq_turno_activo";
 
     @Inject
     EntityManager em;
@@ -56,7 +61,16 @@ public class EntityManagerAppointmentRepository implements AppointmentRepository
 
     @Override
     public void persist(Appointment appointment) {
-        em.persist(appointment);
+        // flush: si el horario ya se ocupó, la base lo rechaza acá y no después de avisarle al especialista.
+        try {
+            em.persist(appointment);
+            em.flush();
+        } catch (ConstraintViolationException e) {
+            if (TURNO_ACTIVO.equalsIgnoreCase(e.getConstraintName())) {
+                throw new BusinessRuleViolationException("El horario seleccionado ya está ocupado");
+            }
+            throw e;
+        }
     }
 
     @Override

@@ -92,8 +92,8 @@ public class ScheduleService {
         appointmentRepository.findBySpecialistIdAndDateRangeAndStatus(
                         existing.getSpecialist().getId(), today, today.plusMonths(3), AppointmentStatus.CONFIRMADA)
                 .stream()
-                .filter(a -> a.getDate().getDayOfWeek().name().equals(request.dayOfWeek().name()))
-                .filter(a -> a.getStartTime().isBefore(request.startTime()) || a.getStartTime().isAfter(request.endTime()))
+                .filter(a -> DayOfWeek.from(a.getDate().getDayOfWeek()) == request.dayOfWeek())
+                .filter(a -> a.getStartTime().isBefore(request.startTime()) || a.getEndTime().isAfter(request.endTime()))
                 .forEach(a -> {
                     a.setStatus(AppointmentStatus.CANCELADA);
                     a.setCancelledBy(CancelledBy.SYSTEM);

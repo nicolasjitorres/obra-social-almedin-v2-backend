@@ -12,7 +12,7 @@ Backend REST de un sistema de gestión de obra social médica, desarrollado con 
 [![Quarkus](https://img.shields.io/badge/Quarkus-3.31.3-blue?logo=quarkus)](https://quarkus.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue?logo=postgresql)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker)](https://www.docker.com/)
-[![Tests](https://img.shields.io/badge/Tests-119%20passing-brightgreen?logo=junit5)](https://github.com/nicolasjitorres/obra-social-almedin-v2-backend)
+[![Tests](https://img.shields.io/badge/Tests-122%20passing-brightgreen?logo=junit5)](https://github.com/nicolasjitorres/obra-social-almedin-v2-backend)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 ---
@@ -305,7 +305,7 @@ Swagger UI en `http://localhost:8080/q/swagger-ui`
 
 | Variable | Descripción |
 |----------|-------------|
-| `DB_URL` | URL de conexión PostgreSQL |
+| `DB_URL` | URL de PostgreSQL en formato JDBC: `jdbc:postgresql://<host>/<base>?sslmode=require`. Con `postgresql://…` a secas el servicio no arranca |
 | `DB_USER` | Usuario de la base de datos |
 | `DB_PASSWORD` | Contraseña de la base de datos |
 | `JWT_PRIVATE_KEY` | Clave privada RSA para firmar tokens |
@@ -330,10 +330,10 @@ openssl rsa -in private.pem -pubout -out public.pem
 
 ## 📝 Tests
 
-El proyecto cuenta con **119 tests** distribuidos en 3 niveles:
+El proyecto cuenta con **122 tests** distribuidos en 3 niveles:
 
 ```
-Tests run: 119, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 122, Failures: 0, Errors: 0, Skipped: 0
 ```
 
 ### Distribución por módulo
@@ -342,13 +342,13 @@ Tests run: 119, Failures: 0, Errors: 0, Skipped: 0
 |--------|------------|------------------|-----------|---------|
 | Affiliates | 8          | 5                | 8         | 21      |
 | Specialists | 7          | 5                | 9         | 21      |
-| Scheduling | 13         | 11               | 19        | 43      |
+| Scheduling | 13         | 11               | 22        | 46      |
 | Auth | 6          | —                | 11        | 16      |
 | Notifications | 5          | —                | —         | 5       |
 | Security | 7          | —                | —          | 7       |
 | Rate Limiting | —          | —                | 3         | 3       |
 | Health Checks | —          | —                | 3         | 3       |
-| **Total** | **46**     | **22**           | **53**    | **119** |
+| **Total** | **46**     | **22**           | **56**    | **122** |
 
 ### Ejecutar los tests
 
@@ -371,7 +371,7 @@ Tests run: 119, Failures: 0, Errors: 0, Skipped: 0
 Corre automáticamente en cada push a `main` o `dev` y en pull requests a `main`:
 
 - Compila el proyecto con Java 17
-- Corre los 99 tests incluyendo integración con Testcontainers
+- Corre todos los tests, incluidos los de integración con Testcontainers
 - Genera y publica el reporte de cobertura JaCoCo como artefacto descargable
 
 ### CD — GitHub Actions + Render
@@ -384,6 +384,8 @@ Corre automáticamente en cada push a `main`:
 - Notifica a Render via webhook para que descargue y despliegue la nueva imagen
 
 Las claves JWT y el webhook de Render se inyectan como secrets de GitHub.
+
+En producción se cargan además las cuentas de prueba de `db/demo` (ver `application.properties`).
 
 ---
 
@@ -410,6 +412,10 @@ Los repository tests corren contra PostgreSQL real (la misma versión que produc
 - **HTTP tests**: end-to-end con REST Assured, validan el pipeline completo incluyendo serialización, autenticación y códigos HTTP
 
 Esta estrategia asegura cobertura en cada capa sin duplicar esfuerzo.
+
+### ¿Cómo se evita que dos personas reserven el mismo turno?
+
+Consultar si el horario está libre y después guardarlo no alcanza: si dos pedidos llegan juntos, los dos leen "libre". La que decide es la base, con un índice único parcial (`V3__turno_unico.sql`) sobre especialista, fecha y hora que ignora los turnos cancelados. El segundo pedido recibe el mismo aviso que si el horario ya estuviera ocupado. Lo prueba `TurnosEnConflictoTest` con pedidos simultáneos.
 
 ### Estrategia de soft delete
 Las entidades tienen un campo `active` en lugar de borrarse físicamente. Esto preserva la integridad referencial (los turnos históricos siguen apuntando al afiliado/especialista) y permite auditoría.

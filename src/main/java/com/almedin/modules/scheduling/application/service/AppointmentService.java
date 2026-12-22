@@ -134,7 +134,8 @@ public class AppointmentService {
             throw new BusinessRuleViolationException("El especialista no está disponible en esa fecha");
         }
 
-        // Verificar que el turno no este ya ocupado
+        // Verificar que el turno no este ya ocupado. Es para responder rápido: si dos pedidos llegan juntos,
+        // decide el índice único de la base (ver AppointmentRepository.persist).
         boolean slotOccupied = appointmentRepository
                 .findBySpecialistIdAndDate(specialist.getId(), request.date())
                 .stream()
